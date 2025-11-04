@@ -1,0 +1,81 @@
+# Quick Commands for VPS Setup with Cloudflare Tunnels - Copy and Paste These
+
+# 1. Install Cloudflared
+curl -L --output cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+sudo dpkg -i cloudflared.deb
+
+# 2. Authenticate with Cloudflare
+cloudflared tunnel login
+
+# 3. Create tunnel
+cloudflared tunnel create serena-dashboard
+
+# 4. Setup configuration
+mkdir -p ~/.cloudflared
+cp cloudflare-tunnel.yml ~/.cloudflared/config.yml
+
+# 5. Add DNS records
+cloudflared tunnel route dns serena-dashboard serenadashboard.com
+cloudflared tunnel route dns serena-dashboard www.serenadashboard.com
+
+# 6. Install dependencies
+cd frontend && npm install && cd ..
+cd backend && pip install -r requirements.txt && cd ..
+
+# 7. Start services manually (use 3 separate terminals)
+
+# Terminal 1 - Backend:
+cd backend && python server.py
+
+# Terminal 2 - Frontend:
+cd frontend && npm run build && npm start
+
+# Terminal 3 - Cloudflare Tunnel:
+cloudflared tunnel run serena-dashboard
+
+# 8. OR start with screen (background processes - RECOMMENDED FOR VPS)
+screen -S backend -d -m bash -c "cd backend && python server.py"
+screen -S frontend -d -m bash -c "cd frontend && npm run build && npm start"
+screen -S tunnel -d -m bash -c "cloudflared tunnel run serena-dashboard"
+
+# 9. Check running screens
+screen -ls
+
+# 10. Attach to screens (to see logs) - Press Ctrl+A then D to detach
+screen -r backend
+screen -r frontend
+screen -r tunnel
+
+# 11. Stop all screens
+screen -S backend -X quit
+screen -S frontend -X quit
+screen -S tunnel -X quit
+
+# 12. Check if services are running
+curl http://localhost:3000
+curl http://localhost:8001/api/voice-calls
+cloudflared tunnel info serena-dashboard
+
+# 13. Test your production URL
+curl https://serenadashboard.com
+
+# Your URLs after setup:
+# Production: https://serenadashboard.com
+# www: https://www.serenadashboard.com
+# Cloudflare Dashboard: https://dash.cloudflare.com
+# Backend: http://localhost:8001 (internal only)
+
+# IMPORTANT NOTES:
+# - Backend runs on port 8001 but is only accessible internally
+# - Frontend communicates with backend via localhost:8001
+# - Only frontend is exposed through Cloudflare tunnel
+# - This setup is completely FREE and professional
+# - No browser warnings or security issues
+# - Automatic SSL/HTTPS certificates
+# - Global CDN performance with DDoS protection
+
+# TROUBLESHOOTING:
+# - If tunnel not found: cloudflared tunnel create serena-dashboard
+# - If DNS not working: Check nameservers and wait for propagation
+# - If services not accessible: Verify ports 3000 and 8001 are running
+# - View tunnel logs: screen -r tunnel

@@ -1,0 +1,29 @@
+# Cloudflare Tunnel Configuration for Serena Dashboard
+# This file will be created at ~/.cloudflared/config.yml on your VPS
+
+tunnel: serena-dashboard
+credentials-file: ~/.cloudflared/serena-dashboard.json
+
+# Ingress rules - routes traffic to your local services
+ingress:
+  # Main domain
+  - hostname: serenadashboard.com
+    service: http://localhost:3000
+  
+  # www subdomain
+  - hostname: www.serenadashboard.com
+    service: http://localhost:3000
+  
+  # Optional: API subdomain (if you want direct API access)
+  # - hostname: api.serenadashboard.com
+  #   service: http://localhost:8001
+  
+  # Catch-all rule (required)
+  - service: http_status:404
+
+# Optional: Logging configuration
+# loglevel: info
+# logfile: /var/log/cloudflared.log
+
+# Optional: Metrics
+# metrics: localhost:8080
